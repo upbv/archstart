@@ -1,0 +1,5 @@
+/* Rose Pine accents on top of gtk-dark-keyitdev */
+@define-color accent_color #ebbcba;
+@define-color accent_bg_color #ebbcba;
+@define-color accent_fg_color #191724;
+@import 'colors.css';

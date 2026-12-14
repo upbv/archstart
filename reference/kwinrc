@@ -1,0 +1,26 @@
+[Desktops]
+Id_1=e1e5a3e3-62fb-46d8-b5f8-be2eab506181
+Number=1
+Rows=1
+
+[Tiling][e1e5a3e3-62fb-46d8-b5f8-be2eab506181][]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][e1e5a3e3-62fb-46d8-b5f8-be2eab506181][06538efc-46ac-4d49-bbe8-786109762526]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][e1e5a3e3-62fb-46d8-b5f8-be2eab506181][b633fec2-346c-4af5-a99a-53fad13228a9]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Wayland]
+InputMethod[$e]=/usr/share/applications/org.fcitx.Fcitx5.desktop
+
+[Xwayland]
+Scale=1.25
+XwaylandEisNoPromptApps=xembedsniproxy
+
+[org.kde.kdecoration2]
+theme=Breeze 微风

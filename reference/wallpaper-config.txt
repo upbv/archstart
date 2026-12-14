@@ -1,0 +1,27 @@
+桌面壁纸原始配置（摘自 ~/.config/plasma-org.kde.plasma.desktop-appletsrc）
+======================================================================
+
+当前桌面壁纸使用 org.kde.image 插件，壁纸包为 Kite：
+
+  [Containments][1][Wallpaper][org.kde.image][General]
+  Image=file:///usr/share/wallpapers/Kite/
+  SlidePaths=/usr/share/wallpapers/
+
+  [Containments][28][Wallpaper][org.kde.image][General]
+  Image=file:///usr/share/wallpapers/Kite/
+
+（Containment 1 和 28 分别对应两个屏幕的桌面容器；快照时两者都是 Kite。）
+
+KWin 的壁纸/桌面配置会随屏幕变化，install.sh 使用
+`plasma-apply-wallpaperimage` 把当前活动里的所有桌面设为 Kite，而不是直接复制
+appletsrc，避免把旧的屏幕编号、桌面图标位置和活动 ID 带过来。
+
+另外，~/.config/plasmashellrc 中有一个 Bigscreen 首页组件的幻灯片壁纸配置：
+
+  [Applets][1][Wallpaper][org.kde.slideshow][General]
+  Image=file:///usr/share/wallpapers/SafeLanding/
+  SlideInterval=480
+  SlidePaths=/usr/share/wallpapers/
+
+这不是普通桌面容器的壁纸，install.sh 不恢复它；原始 plasmashellrc 保存在同目录，
+需要时可以手动参考。

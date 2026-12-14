@@ -1,0 +1,78 @@
+# Plasma 桌面外观快照
+# 生成日期: 2026-12-14
+# 用途: 换系统/重装后运行 install.sh 恢复
+
+snapshot_date=2026-12-14
+host_os=Arch Linux
+kernel=7.3.8-arch1-1
+session=Wayland
+plasma_version=6.8.4
+kwin_version=6.8.4
+sddm_version=0.21.0
+grub_version=2.16
+bootloader=GRUB 2.16 (UEFI)
+grub_cfg=/boot/grub/grub.cfg
+grub_theme=catppuccin-mocha-grub-theme
+grub_theme_source_path=/usr/share/grub/themes/catppuccin-mocha-grub-theme/theme.txt
+grub_theme_install_path=/boot/grub/themes/catppuccin-mocha-grub-theme/theme.txt
+grub_gfxmode=1920x1080,auto
+grub_gfxpayload_linux=keep
+
+# Settings -> Colors & Themes
+color_scheme_file=YabaiLightly.colors
+color_scheme_id=YabaiLightly
+color_scheme_name=Yabai Lightly
+plasma_style=WhiteSur-dark
+plasma_style_version=6.2.0
+icon_theme=Gruvbox-Plus-Light
+icon_theme_name=Gruvbox Plus Light
+icon_theme_inherits=Gruvbox-Plus-Dark,breeze,hicolor
+cursor_theme=Bibata-Modern-Ice
+cursor_size=24
+window_decoration=Breeze 微风
+window_decoration_actual=Breeze
+widget_style=Breeze
+look_and_feel_package=(none)
+splash_screen=(default/none)
+sddm_theme=Apple-Sequoia-v1.Plasma6
+wallpaper_package=Kite
+wallpaper_plugin=org.kde.image
+wallpaper_path=file:///usr/share/wallpapers/Kite/
+
+# Appearance -> Fonts
+font=SimSun 11
+menu_font=SimSun 11
+toolbar_font=SimSun 11
+smallest_readable_font=SimSun 9
+wm_active_font=SimSun 11
+fontconfig_alias=sans-serif/system-ui/serif -> SimSun
+
+# Appearance -> Application Style
+widget_style_engine=Breeze
+contrast=4
+frame_contrast=0.2
+
+# GTK / XSETTINGS
+gtk3_theme=gtk-dark-keyitdev
+gtk3_custom_css=Rose Pine accent colors on top of gtk-dark-keyitdev
+gtk4_theme=Adwaita-dark
+dconf_gtk_theme=Breeze
+dconf_color_scheme=prefer-dark
+dconf_icon_theme=Gruvbox-Plus-Light
+dconf_cursor_theme=Bibata-Modern-Ice
+dconf_font=SimSun 11
+dconf_monospace=Hack 10
+xsettingsd_theme=gtk-dark-keyitdev
+xsettingsd_icon_theme=Gruvbox-Plus-Light
+xsettingsd_cursor_theme=Bibata-Modern-Ice
+xsettingsd_cursor_size=30
+xsettingsd_font=SimSun 11
+
+# 说明
+# - 全局主题包没有启用，以上组件是分别设置的。
+# - 窗口装饰来自系统自带 Breeze 插件，无需额外文件。
+# - 仅打包了主题实际使用的 SimSun 字体，windows-zh-cn 目录其余字体未打包。
+# - 桌面壁纸为 Kite；plasmashellrc 中的 Bigscreen SafeLanding 幻灯片不是桌面壁纸。
+# - GRUB 快照时从 /usr/share/grub/themes 引用；install.sh 会安装到 /boot/grub/themes
+#   并指向那里，以兼容独立 /boot 或加密根分区，视觉效果相同。
+# - GRUB 只恢复主题、GFXMODE、GFXPAYLOAD_LINUX；不恢复超时、内核参数和启动项。

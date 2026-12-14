@@ -1,0 +1,15 @@
+[/]
+color-scheme='prefer-dark'
+cursor-blink=true
+cursor-blink-time=1000
+cursor-size=24
+cursor-theme='Bibata-Modern-Ice'
+document-font-name='SimSun  11'
+enable-animations=true
+font-name='SimSun  11'
+gtk-theme='Breeze'
+icon-theme='Gruvbox-Plus-Light'
+monospace-font-name='Hack  10'
+scaling-factor=uint32 1
+text-scaling-factor=1.0
+toolbar-style='text'
