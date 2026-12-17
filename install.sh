@@ -4,7 +4,8 @@
 #  快照: 2026-12-14  /  Plasma 6.8.4 (Wayland)
 #
 #  这个脚本把备份包里的主题、图标、光标、字体、壁纸、SDDM 登录主题、
-#  GRUB 主题和 GTK/xsettingsd 配置恢复到当前用户和系统。
+#  GRUB 主题、GTK/xsettingsd 配置、zsh / oh-my-zsh 的主题和插件以及
+#  fcitx5 主题恢复到当前用户和系统。
 #
 #  用法:
 #    ./install.sh                 # 完整恢复
@@ -12,6 +13,8 @@
 #    ./install.sh --no-sddm       # 不安装 SDDM 登录主题
 #    ./install.sh --no-grub       # 不安装 GRUB 主题
 #    ./install.sh --no-fonts      # 不复制 SimSun 字体文件（系统已有字体时）
+#    ./install.sh --no-zsh        # 不恢复 zsh / oh-my-zsh 配置
+#    ./install.sh --no-fcitx      # 不恢复 fcitx5 主题
 #    ./install.sh --no-restart    # 不重启 plasmashell
 # ============================================================================
 set -euo pipefail
@@ -38,10 +41,19 @@ GRUB_THEME_DIR="/boot/grub/themes/$GRUB_THEME_NAME"
 GRUB_THEME_PATH="$GRUB_THEME_DIR/theme.txt"
 GRUB_GFXMODE_VALUE="1920x1080,auto"
 GRUB_GFXPAYLOAD_VALUE="keep"
+ZSH_THEME_NAME="nicoulaj"                  # oh-my-zsh 内置主题
+ZSH_PLUGINS="git zsh-autosuggestions zsh-syntax-highlighting"
+ZSH_CUSTOM_PLUGINS="zsh-autosuggestions zsh-syntax-highlighting"
+OMZ_DIR="$HOME/.oh-my-zsh"
+OMZ_REPO="https://github.com/ohmyzsh/ohmyzsh.git"
+FCITX_THEME_NAME="OriDark"                 # fcitx5 默认主题（黑色）
+FCITX_THEMES="OriDark OriLight OriTransparent"
 
 DO_SDDM=1
 DO_GRUB=1
 DO_FONTS=1
+DO_ZSH=1
+DO_FCITX=1
 DO_RESTART=1
 DRY_RUN=0
 
@@ -67,6 +79,8 @@ usage() {
   --no-sddm      不安装 SDDM 登录主题
   --no-grub      不安装 GRUB 主题
   --no-fonts     不复制 SimSun 字体文件（仍会恢复字体配置）
+  --no-zsh       不恢复 zsh / oh-my-zsh 配置
+  --no-fcitx     不恢复 fcitx5 主题
   --no-restart   不重启 plasmashell
   -h, --help     显示此帮助
 EOF
@@ -100,6 +114,8 @@ while [ $# -gt 0 ]; do
         --no-sddm)    DO_SDDM=0 ;;
         --no-grub)    DO_GRUB=0 ;;
         --no-fonts)   DO_FONTS=0 ;;
+        --no-zsh)     DO_ZSH=0 ;;
+        --no-fcitx)   DO_FCITX=0 ;;
         --no-restart) DO_RESTART=0 ;;
         --dry-run)    DRY_RUN=1 ;;
         -h|--help)    usage ;;
@@ -130,6 +146,14 @@ check_environment() {
         warn "未找到 kwriteconfig6（plasma-workspace 提供的工具），KDE 配置项将不会被写入。"
     fi
 
+    if [ "$DO_ZSH" -eq 1 ] && ! command -v zsh >/dev/null 2>&1; then
+        warn "未找到 zsh：将跳过 oh-my-zsh 与 .zshrc 恢复（可先 sudo pacman -S zsh）。"
+    fi
+
+    if [ "$DO_FCITX" -eq 1 ] && ! command -v fcitx5 >/dev/null 2>&1; then
+        warn "未找到 fcitx5：主题与配置仍会复制，安装 fcitx5 后即可使用。"
+    fi
+
     if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && pgrep -x plasmashell >/dev/null 2>&1; then
         HAVE_SESSION=1
     else
@@ -158,6 +182,20 @@ validate_bundle() {
     [ "$DO_FONTS" -eq 0 ] || need "$HERE/assets/fonts/windows-zh-cn/simsunb.ttf"
     [ "$DO_SDDM" -eq 0 ]  || need "$HERE/sddm/themes/$SDDM_THEME"
     [ "$DO_GRUB" -eq 0 ]  || need "$HERE/grub/themes/$GRUB_THEME_NAME/theme.txt"
+    if [ "$DO_ZSH" -eq 1 ]; then
+        need "$HERE/config/zsh/.zshrc"
+        local plugin
+        for plugin in $ZSH_CUSTOM_PLUGINS; do
+            need "$HERE/assets/zsh/plugins/$plugin"
+        done
+    fi
+    if [ "$DO_FCITX" -eq 1 ]; then
+        need "$HERE/config/fcitx5/conf/classicui.conf"
+        local ftheme
+        for ftheme in $FCITX_THEMES; do
+            need "$HERE/assets/fcitx5/themes/$ftheme"
+        done
+    fi
 }
 
 # ============================================================================
@@ -406,6 +444,77 @@ load_dconf() {
     else
         warn "dconf load 失败，GTK 设置可能不完整。"
     fi
+}
+
+# ============================================================================
+#  zsh / oh-my-zsh 主题与插件
+# ============================================================================
+install_zsh() {
+    if [ "$DO_ZSH" -eq 0 ]; then
+        info "按参数跳过 zsh / oh-my-zsh 配置。"
+        return 0
+    fi
+
+    if ! command -v zsh >/dev/null 2>&1; then
+        warn "未找到 zsh，跳过 oh-my-zsh 与 .zshrc 恢复（请先安装 zsh 后重新运行）。"
+        return 0
+    fi
+
+    info "恢复 zsh / oh-my-zsh 主题与插件..."
+
+    if [ ! -d "$OMZ_DIR" ]; then
+        if ! command -v git >/dev/null 2>&1; then
+            warn "未找到 oh-my-zsh 且系统没有 git，无法自动安装；跳过 zsh 配置。"
+            return 0
+        fi
+        info "未检测到 oh-my-zsh，克隆 $OMZ_REPO ..."
+        if [ "$DRY_RUN" -eq 1 ]; then
+            run git clone --depth=1 "$OMZ_REPO" "$OMZ_DIR"
+        elif ! git clone --depth=1 "$OMZ_REPO" "$OMZ_DIR"; then
+            warn "克隆 oh-my-zsh 失败；跳过 zsh 配置。"
+            return 0
+        fi
+    else
+        ok "检测到已有 oh-my-zsh: $OMZ_DIR"
+    fi
+
+    local plugin
+    for plugin in $ZSH_CUSTOM_PLUGINS; do
+        copy_dir "$HERE/assets/zsh/plugins/$plugin" \
+                 "$OMZ_DIR/custom/plugins/$plugin"
+    done
+
+    if [ "$DRY_RUN" -eq 0 ] && [ ! -f "$OMZ_DIR/themes/$ZSH_THEME_NAME.zsh-theme" ]; then
+        warn "oh-my-zsh 中未找到内置主题 $ZSH_THEME_NAME.zsh-theme（ZSH_THEME 仍写入配置）。"
+    fi
+
+    copy_file "$HERE/config/zsh/.zshrc" "$HOME/.zshrc"
+    ok "zsh 配置已恢复（主题: $ZSH_THEME_NAME；插件: $ZSH_PLUGINS）"
+}
+
+# ============================================================================
+#  fcitx5 主题
+# ============================================================================
+install_fcitx() {
+    if [ "$DO_FCITX" -eq 0 ]; then
+        info "按参数跳过 fcitx5 主题。"
+        return 0
+    fi
+
+    info "恢复 fcitx5 主题（默认 $FCITX_THEME_NAME）..."
+    local theme
+    for theme in $FCITX_THEMES; do
+        copy_dir "$HERE/assets/fcitx5/themes/$theme" \
+                 "$HOME/.local/share/fcitx5/themes/$theme"
+    done
+    copy_file "$HERE/config/fcitx5/conf/classicui.conf" \
+              "$HOME/.config/fcitx5/conf/classicui.conf"
+
+    # 让正在运行的 fcitx5 重新加载主题配置
+    if command -v fcitx5-remote >/dev/null 2>&1; then
+        run_soft fcitx5-remote -r 2>/dev/null || true
+    fi
+    ok "fcitx5 主题已恢复（默认: $FCITX_THEME_NAME；已安装主题: $FCITX_THEMES）"
 }
 
 refresh_caches() {
@@ -683,6 +792,15 @@ verify() {
         verify_one "GRUB 分辨率" "$(grep -m1 '^GRUB_GFXMODE=' /etc/default/grub 2>/dev/null | cut -d= -f2- || true)"
         verify_one "GRUB 主题文件" "$( [ -f "$GRUB_THEME_PATH" ] && echo "$GRUB_THEME_PATH" || echo '缺失' )"
     fi
+    if [ "$DO_ZSH" -eq 1 ]; then
+        verify_one "zsh 主题" "$(grep -m1 '^ZSH_THEME=' "$HOME/.zshrc" 2>/dev/null | cut -d= -f2- | tr -d '"' || true)"
+        verify_one "zsh 插件" "$(grep -m1 '^plugins=' "$HOME/.zshrc" 2>/dev/null | cut -d= -f2- || true)"
+        verify_one "oh-my-zsh" "$( [ -d "$OMZ_DIR" ] && echo "$OMZ_DIR" || echo '缺失' )"
+    fi
+    if [ "$DO_FCITX" -eq 1 ]; then
+        verify_one "fcitx5 主题" "$(grep -m1 '^Theme=' "$HOME/.config/fcitx5/conf/classicui.conf" 2>/dev/null | cut -d= -f2- || true)"
+        verify_one "fcitx5 主题文件" "$( [ -d "$HOME/.local/share/fcitx5/themes/$FCITX_THEME_NAME" ] && echo "$HOME/.local/share/fcitx5/themes/$FCITX_THEME_NAME" || echo '缺失' )"
+    fi
     return 0
 }
 
@@ -702,6 +820,20 @@ finish() {
     if [ "$DO_GRUB" -eq 1 ]; then
         echo "  GRUB 主题会在下次启动时显示。"
     fi
+    if [ "$DO_ZSH" -eq 1 ]; then
+        echo "  zsh 配置将在新开的 zsh 会话中生效（主题 $ZSH_THEME_NAME，插件: $ZSH_PLUGINS）。"
+        local login_shell zsh_path login_real zsh_real
+        login_shell="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7 || true)"
+        zsh_path="$(command -v zsh 2>/dev/null || true)"
+        login_real="$(readlink -f "$login_shell" 2>/dev/null || echo "$login_shell")"
+        zsh_real="$(readlink -f "$zsh_path" 2>/dev/null || echo "$zsh_path")"
+        if [ -n "$zsh_path" ] && [ "$login_real" != "$zsh_real" ]; then
+            echo "  当前登录 shell 是 ${login_shell:-未知}，切换为 zsh 请运行: chsh -s $zsh_path"
+        fi
+    fi
+    if [ "$DO_FCITX" -eq 1 ]; then
+        echo "  fcitx5 主题已恢复（默认 $FCITX_THEME_NAME），运行中的 fcitx5 会自动重载。"
+    fi
 }
 
 # ============================================================================
@@ -719,6 +851,8 @@ main() {
     finalize_kde_config
     install_gtk_config
     load_dconf
+    install_zsh
+    install_fcitx
     refresh_caches
     install_sddm
     install_grub

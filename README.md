@@ -1,4 +1,4 @@
-# Plasma 6 桌面外观备份（含 GRUB / SDDM）
+# Plasma 6 桌面外观备份（含 GRUB / SDDM / zsh / fcitx5）
 
 从当前系统导出的“正在使用”的桌面外观，快照时间 **2026-12-14**，环境为
 **Arch Linux + KDE Plasma 6.8.4（Wayland）+ GRUB 2.16**。换系统或重装后，
@@ -24,6 +24,8 @@
 | xsettingsd | 图标 Gruvbox、光标 Bibata、字体 SimSun、GTK 主题 keyitdev | `config/xsettingsd/xsettingsd.conf` |
 | 全局主题包 | **没有启用**（各组件单独设置） | 因此按组件逐项恢复 |
 | 启动画面 | 系统默认（没有自定义 splash） | 未单独备份 |
+| zsh / oh-my-zsh | 主题 **nicoulaj**；插件 **git**、**zsh-autosuggestions**、**zsh-syntax-highlighting** | `config/zsh/.zshrc` + `assets/zsh/plugins/`（oh-my-zsh 本身在缺失时由脚本克隆） |
+| fcitx5 主题 | 默认 **OriDark**（黑色），另含 OriLight、OriTransparent | `assets/fcitx5/themes/` + `config/fcitx5/conf/classicui.conf` |
 
 > 说明：GTK 这一部分本来就是一个“混合状态”——GTK3 用 `gtk-dark-keyitdev`，
 > GTK4 settings.ini 用 `Adwaita-dark`，dconf 的 `gtk-theme` 却是 `Breeze`，
@@ -39,17 +41,21 @@ plasma-theme-backup/
 ├── assets/
 │   ├── color-schemes/         # 配色方案 .colors
 │   ├── cursors/               # 光标主题
+│   ├── fcitx5/themes/         # fcitx5 主题 OriDark / OriLight / OriTransparent
 │   ├── fonts/                 # 仅 SimSun（simsun.ttc / simsunb.ttf）
 │   ├── gtk-themes/            # GTK 主题 gtk-dark-keyitdev
 │   ├── icons/                 # Gruvbox-Plus-Light + Dark
 │   ├── plasma/desktoptheme/   # WhiteSur-dark
-│   └── wallpapers/            # Kite
+│   ├── wallpapers/            # Kite
+│   └── zsh/plugins/           # oh-my-zsh 自定义插件（不含 .git）
 ├── config/
 │   ├── gtk-3.0/               # settings.ini / gtk.css / colors.css / assets
 │   ├── gtk-4.0/
 │   ├── gtkrc-2.0
 │   ├── xsettingsd/
 │   ├── fontconfig/
+│   ├── zsh/.zshrc             # zsh 配置（主题与插件列表）
+│   ├── fcitx5/conf/classicui.conf  # fcitx5 经典界面主题设置
 │   └── dconf-interface.dump   # /org/gnome/desktop/interface/ 的 dconf 数据
 ├── grub/themes/               # catppuccin-mocha-grub-theme
 ├── sddm/themes/               # Apple-Sequoia-v1.Plasma6
@@ -86,6 +92,8 @@ cd ~/plasma-theme-backup
 | `--no-sddm` | 不安装 SDDM 登录主题 |
 | `--no-grub` | 不安装 GRUB 主题 |
 | `--no-fonts` | 不复制 SimSun 字体文件（系统里已经有 SimSun 时用） |
+| `--no-zsh` | 不恢复 zsh / oh-my-zsh 配置 |
+| `--no-fcitx` | 不恢复 fcitx5 主题 |
 | `--no-restart` | 恢复完成后不重启 plasmashell |
 
 完成后建议**注销并重新登录**（或重启），让 GTK 程序、字体和图标在所有程序里完全生效。
@@ -111,12 +119,20 @@ SDDM 或 GRUB，以免中断当前会话。
 4. 用 `plasma-apply-*` 实时应用配色、Plasma 样式、光标和壁纸。
 5. 恢复 GTK3/GTK4 的 `settings.ini`、`gtk.css`、`colors.css`、按钮素材，
    以及 xsettingsd、fontconfig 和 dconf 设置。
-6. 安装 SDDM 主题，并把 `/etc/sddm.conf.d/kde_settings.conf` 的
+6. 恢复 zsh / oh-my-zsh：如果 `~/.oh-my-zsh` 不存在就用 git 克隆官方仓库，
+   把两个自定义插件复制到 `~/.oh-my-zsh/custom/plugins/`，再把
+   `config/zsh/.zshrc` 恢复到 `~/.zshrc`（旧文件自动备份）。主题
+   `nicoulaj` 是 oh-my-zsh 内置主题，无需额外文件。
+7. 恢复 fcitx5 主题：把 `OriDark`、`OriLight`、`OriTransparent` 复制到
+   `~/.local/share/fcitx5/themes/`，再把 `config/fcitx5/conf/classicui.conf`
+   恢复到 `~/.config/fcitx5/conf/classicui.conf`（旧文件自动备份），默认使用
+   黑色主题 `OriDark`；若 fcitx5 正在运行，会调用 `fcitx5-remote -r` 重新加载配置。
+8. 安装 SDDM 主题，并把 `/etc/sddm.conf.d/kde_settings.conf` 的
    `[Theme] Current` 改为 `Apple-Sequoia-v1.Plasma6`。
-7. 安装 GRUB 主题到 `/boot/grub/themes/catppuccin-mocha-grub-theme`，更新
+9. 安装 GRUB 主题到 `/boot/grub/themes/catppuccin-mocha-grub-theme`，更新
    `/etc/default/grub` 的 `GRUB_THEME`、`GRUB_GFXMODE`、`GRUB_GFXPAYLOAD_LINUX`，
    运行 `grub-mkconfig -o /boot/grub/grub.cfg`。
-8. 重启 plasmashell，并输出一份当前配置校验表。
+10. 重启 plasmashell，并输出一份当前配置校验表。
 
 ## 四、依赖
 
@@ -126,10 +142,14 @@ Plasma 6 自带大部分工具。建议确认这些包已安装（Arch）：
 sudo pacman -S --needed \
   plasma-desktop plasma-workspace sddm grub \
   qt6-5compat qt6-declarative qt6-svg qt6-virtualkeyboard \
-  xsettingsd dconf ttf-hack noto-fonts-cjk sound-theme-freedesktop
+  xsettingsd dconf ttf-hack noto-fonts-cjk sound-theme-freedesktop \
+  zsh git
 ```
 
 - `grub`：提供 `grub-mkconfig`，用于重新生成 GRUB 配置
+- `zsh` / `git`：zsh 配置需要 `zsh`；缺失 `~/.oh-my-zsh` 时用 `git` 克隆官方仓库
+- `fcitx5`（可选）：恢复 fcitx5 主题需要已安装 fcitx5；脚本只复制主题和
+  `classicui.conf`，不会安装 fcitx5 本体
 - `qt6-5compat`：SDDM 主题使用 `Qt5Compat.GraphicalEffects`
 - `qt6-virtualkeyboard`：SDDM 主题的屏幕键盘组件
 - `xsettingsd` / `dconf`：GTK 外观设置
@@ -176,6 +196,20 @@ SDDM 主题还引用系统自带的 `org.kde.breeze.components`
    脚本会自动跳过；如果 `/etc/default/grub` 显式设置了
    `GRUB_TERMINAL_OUTPUT=console`，图形主题不会显示，脚本会给出警告。
    非 Arch 的 GRUB 配置路径（例如 `/boot/grub2`）不在支持范围内。
+10. **zsh / oh-my-zsh**：主题为 oh-my-zsh 内置的 `nicoulaj`，插件为
+    `git`（内置）、`zsh-autosuggestions`（v0.7.1）和
+    `zsh-syntax-highlighting`（0.8.1-dev），后两个随备份包放在
+    `assets/zsh/plugins/`（已去掉 `.git`）。`install.sh` 只在
+    `~/.oh-my-zsh` 缺失时用 `git clone --depth=1` 安装官方 oh-my-zsh，
+    已存在则保留。`config/zsh/.zshrc` 原样备份，其中的
+    `/home/puppy/flutter/bin`、nvm 和 `~/.venv` 等路径与用户名相关，
+    换用户名后可自行修改。脚本不会自动执行 `chsh`，如果需要把默认 shell
+    改成 zsh，请手动运行 `chsh -s /usr/bin/zsh` 并重新登录。
+11. **fcitx5 主题**：备份了 `OriDark`（默认黑色）、`OriLight`、`OriTransparent`
+    三个主题和 `classicui.conf`（`UseDarkTheme=True`、`Theme=OriDark`、
+    `DarkTheme=OriDark`）。脚本只恢复主题和经典界面配置，不安装 fcitx5
+    本体，也不备份 `profile`、拼音词库等其他输入法配置；旧的
+    `classicui.conf` 会被移动到备份目录。
 
 ## 六、回滚
 
@@ -205,6 +239,13 @@ SDDM 主题还引用系统自带的 `org.kde.breeze.components`
 - **YabaiLightly** 配色方案、**gtk-dark-keyitdev** GTK 主题：本机已有文件，
   打包时未找到明确的上游信息
 - **SimSun / 宋体**：© Microsoft，仅作个人备份
+- **zsh-autosuggestions**：Thiago de Arruda / Eric Freese（MIT）
+  <https://github.com/zsh-users/zsh-autosuggestions>
+- **zsh-syntax-highlighting**：zsh-syntax-highlighting contributors（BSD-3-Clause）
+  <https://github.com/zsh-users/zsh-syntax-highlighting>
+- **Oh My Zsh**：<https://github.com/ohmyzsh/ohmyzsh>（MIT），由脚本在缺失时克隆
+- **fcitx5 Ori 主题（OriDark / OriLight / OriTransparent）**：Reverier，
+  本机已有文件（见各主题 `theme.conf`），打包时未找到明确的上游信息
 
 打包内容仅用于在同一用户的新系统上恢复外观，请遵守各组件的许可证，
 不要公开分发包含微软字体或他人主题的压缩包。

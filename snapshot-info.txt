@@ -68,6 +68,25 @@ xsettingsd_cursor_theme=Bibata-Modern-Ice
 xsettingsd_cursor_size=30
 xsettingsd_font=SimSun 11
 
+# ZSH / OH-MY-ZSH
+zsh_version=5.9.2
+oh_my_zsh_commit=2dee1cb94f5221de0bc13f4f3fa3680d58207f9e
+zsh_theme=nicoulaj
+zsh_plugins=git zsh-autosuggestions zsh-syntax-highlighting
+zsh_custom_plugins=zsh-autosuggestions (v0.7.1), zsh-syntax-highlighting (0.8.1-dev)
+zsh_theme_source=oh-my-zsh built-in theme
+zsh_rc_source=config/zsh/.zshrc
+zsh_custom_plugins_source=assets/zsh/plugins/
+
+# FCITX5
+fcitx5_version=5.1.25
+fcitx5_theme=OriDark
+fcitx5_dark_theme=OriDark
+fcitx5_use_dark_theme=True
+fcitx5_themes=OriDark, OriLight, OriTransparent
+fcitx5_classicui_source=config/fcitx5/conf/classicui.conf
+fcitx5_themes_source=assets/fcitx5/themes/
+
 # 说明
 # - 全局主题包没有启用，以上组件是分别设置的。
 # - 窗口装饰来自系统自带 Breeze 插件，无需额外文件。
